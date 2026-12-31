@@ -10,6 +10,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.10.2 }
-      - run: gradle -p src assembleDebug
+      - run: |
+          gradle -p src assembleDebug > log.txt 2>&1 && exit 0
+          grep -E -A6 '^e:|error:|What went wrong' log.txt | head -60 > err.txt
+          [ -s err.txt ] || tail -40 log.txt > err.txt
+          cat err.txt
+          (echo '```'; cat err.txt; echo '```') >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - uses: actions/upload-artifact@v4
         with: { name: prism-apk, path: src/app/build/outputs/apk/debug/*.apk }
